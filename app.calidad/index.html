@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control de Calidad - Planta de Producción</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- SheetJS para Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: #1e293b;
+            --text-primary: #e2e8f0;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --accent: #3b82f6;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1e3a5f, #1e293b);
+            border-radius: 20px;
+            padding: 25px 30px;
+            margin-bottom: 30px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header-icon {
+            font-size: 40px;
+            color: #3b82f6;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 0;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            margin: 5px 0 0 0;
+            font-size: 14px;
+        }
+
+        /* Calendar Section */
+        .calendar-section {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 25px;
+            margin-bottom: 25px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .calendar-controls {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .calendar-type-toggle {
+            display: flex;
+            background: var(--bg-primary);
+            border-radius: 15px;
+            padding: 5px;
+            border: 1px solid var(--border-color);
+        }
+
+        .cal-toggle-btn {
+            padding: 10px 20px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+
+        .cal-toggle-btn.active {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        .date-input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .date-input-group input {
+            background: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .date-input-group input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .date-display {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 16px;
+            min-width: 200px;
+            text-align: center;
+        }
+
+        /* Form Card */
+        .form-card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 25px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .form-section-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #3b82f6;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .measurement-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .measure-item {
+            text-align: center;
+        }
+
+        .measure-item label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+            display: block;
+            text-align: center;
+        }
+
+        .measure-item input,
+        .measure-item select {
+            width: 100%;
+            padding: 10px;
+            background: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 10px;
+            text-align: center;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .measure-item input:focus,
+        .measure-item select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .measure-item input.in-range {
+            border-color: #10b981;
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .measure-item input.out-range {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.1);
+        }
+
+        .form-control, .form-select {
+            background: var(--bg-primary);
+            border: 2px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 12px 15px;
+            border-radius: 10px;
+            font-size: 14px;
+        }
+
+        .form-control:focus, .form-select:focus {
+            background: var(--bg-primary);
+            border-color: #3b82f6;
+            color: var(--text-primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-label {
+            font-weight: 600;
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+
+        /* Buttons */
+        .btn-add {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 15px;
+            font-weight: 700;
+            font-size: 18px;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .btn-add:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.4);
+            color: white;
+        }
+
+        .btn-add:active {
+            transform: scale(0.98);
+        }
+
+        /* Records Table */
+        .records-card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 25px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .records-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .records-count {
+            font-size: 18px;
+            font-weight: 700;
+            color: #3b82f6;
+        }
+
+        .btn-download {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 12px;
+            font-weight: 700;
+            transition: all 0.3s ease;
+        }
+
+        .btn-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4);
+            color: white;
+        }
+
+        .table-responsive {
+            border-radius: 15px;
+            overflow-x: auto;
+        }
+
+        .table {
+            margin-bottom: 0;
+            color: var(--text-primary);
+        }
+
+        .table th {
+            background: var(--bg-primary);
+            color: #3b82f6;
+            font-weight: 700;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 15px 10px;
+            border-bottom: 2px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        .table td {
+            padding: 12px 10px;
+            border-color: var(--border-color);
+            font-size: 13px;
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .table tbody tr:hover {
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .badge-status {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .badge-ok {
+            background: rgba(16, 185, 129, 0.2);
+            color: #10b981;
+        }
+
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: #f59e0b;
+        }
+
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: #ef4444;
+        }
+
+        .btn-delete {
+            background: transparent;
+            border: 1px solid #ef4444;
+            color: #ef4444;
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .btn-delete:hover {
+            background: #ef4444;
+            color: white;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 22px;
+            }
+            
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .calendar-controls {
+                flex-direction: column;
+            }
+            
+            .measurement-grid {
+                grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+            }
+            
+            .form-card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-content">
+                <div class="header-title">
+                    <i class="bi bi-clipboard-check-fill header-icon"></i>
+                    <div>
+                        <h1>Control de Calidad</h1>
+                        <p>Planta de Producción - Registro de Procesos</p>
+                    </div>
+                </div>
+                <div>
+                    <span style="color: var(--text-secondary);">
+                        <i class="bi bi-clock"></i> <span id="currentTime">--:--</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Calendar Section -->
+        <div class="calendar-section">
+            <h6 style="color: #3b82f6; margin-bottom: 15px;">
+                <i class="bi bi-calendar3"></i> Seleccionar Fecha
+            </h6>
+            <div class="calendar-controls">
+                <div class="calendar-type-toggle">
+                    <button class="cal-toggle-btn active" onclick="setCalendarType('gregorian')" id="btnGregorian">
+                        <i class="bi bi-calendar"></i> Gregoriano
+                    </button>
+                    <button class="cal-toggle-btn" onclick="setCalendarType('julian')" id="btnJulian">
+                        <i class="bi bi-calendar-week"></i> Juliano
+                    </button>
+                </div>
+                <div class="date-input-group">
+                    <input type="date" id="datePicker" onchange="handleDateChange()">
+                    <div class="date-display" id="dateDisplay">
+                        Seleccione una fecha
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Form -->
+        <div class="form-card">
+            <form id="qualityForm" onsubmit="return false;">
+                <!-- Información General -->
+                <div class="form-section-title">
+                    <i class="bi bi-info-circle-fill"></i> Información General
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label">Fecha Seleccionada</label>
+                        <input type="text" class="form-control" id="fechaRegistro" readonly required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Fecha Juliana</label>
+                        <input type="text" class="form-control" id="fechaJulianaRegistro" readonly>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Hora de Inicio</label>
+                        <input type="time" class="form-control" id="horaInicio" required>
+                    </div>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label class="form-label">Cuarto de Maduración</label>
+                        <input type="text" class="form-control" id="cuartoMaduracion" placeholder="Ej: C-101" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Lote de Producción</label>
+                        <input type="text" class="form-control" id="loteProduccion" placeholder="Ej: L-2024001" required>
+                    </div>
+                </div>
+
+                <!-- Peso Tajada -->
+                <div class="form-section-title">
+                    <i class="bi bi-speedometer2"></i> Peso Tajada al Ingreso del Freído (32-45g)
+                </div>
+                <div class="measurement-grid" id="pesoGrid">
+                    <div class="measure-item">
+                        <label>Peso 1 (g)</label>
+                        <input type="number" class="measure-input" id="peso1" step="0.01" min="32" max="45" placeholder="32-45" oninput="checkRange(this, 32, 45)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Peso 2 (g)</label>
+                        <input type="number" class="measure-input" id="peso2" step="0.01" min="32" max="45" placeholder="32-45" oninput="checkRange(this, 32, 45)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Peso 3 (g)</label>
+                        <input type="number" class="measure-input" id="peso3" step="0.01" min="32" max="45" placeholder="32-45" oninput="checkRange(this, 32, 45)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Peso 4 (g)</label>
+                        <input type="number" class="measure-input" id="peso4" step="0.01" min="32" max="45" placeholder="32-45" oninput="checkRange(this, 32, 45)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Peso 5 (g)</label>
+                        <input type="number" class="measure-input" id="peso5" step="0.01" min="32" max="45" placeholder="32-45" oninput="checkRange(this, 32, 45)" required>
+                    </div>
+                </div>
+
+                <!-- Longitud -->
+                <div class="form-section-title">
+                    <i class="bi bi-rulers"></i> Longitud (6-9 cm)
+                </div>
+                <div class="measurement-grid">
+                    <div class="measure-item">
+                        <label>Longitud 1 (cm)</label>
+                        <input type="number" class="measure-input" id="longitud1" step="0.01" min="6" max="9" placeholder="6-9" oninput="checkRange(this, 6, 9)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Longitud 2 (cm)</label>
+                        <input type="number" class="measure-input" id="longitud2" step="0.01" min="6" max="9" placeholder="6-9" oninput="checkRange(this, 6, 9)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Longitud 3 (cm)</label>
+                        <input type="number" class="measure-input" id="longitud3" step="0.01" min="6" max="9" placeholder="6-9" oninput="checkRange(this, 6, 9)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Longitud 4 (cm)</label>
+                        <input type="number" class="measure-input" id="longitud4" step="0.01" min="6" max="9" placeholder="6-9" oninput="checkRange(this, 6, 9)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Longitud 5 (cm)</label>
+                        <input type="number" class="measure-input" id="longitud5" step="0.01" min="6" max="9" placeholder="6-9" oninput="checkRange(this, 6, 9)" required>
+                    </div>
+                </div>
+
+                <!-- Amplitud -->
+                <div class="form-section-title">
+                    <i class="bi bi-arrows-expand"></i> Amplitud (3.5-4 cm)
+                </div>
+                <div class="measurement-grid">
+                    <div class="measure-item">
+                        <label>Amplitud 1 (cm)</label>
+                        <input type="number" class="measure-input" id="amplitud1" step="0.01" min="3.5" max="4" placeholder="3.5-4" oninput="checkRange(this, 3.5, 4)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Amplitud 2 (cm)</label>
+                        <input type="number" class="measure-input" id="amplitud2" step="0.01" min="3.5" max="4" placeholder="3.5-4" oninput="checkRange(this, 3.5, 4)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Amplitud 3 (cm)</label>
+                        <input type="number" class="measure-input" id="amplitud3" step="0.01" min="3.5" max="4" placeholder="3.5-4" oninput="checkRange(this, 3.5, 4)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Amplitud 4 (cm)</label>
+                        <input type="number" class="measure-input" id="amplitud4" step="0.01" min="3.5" max="4" placeholder="3.5-4" oninput="checkRange(this, 3.5, 4)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Amplitud 5 (cm)</label>
+                        <input type="number" class="measure-input" id="amplitud5" step="0.01" min="3.5" max="4" placeholder="3.5-4" oninput="checkRange(this, 3.5, 4)" required>
+                    </div>
+                </div>
+
+                <!-- Grosor -->
+                <div class="form-section-title">
+                    <i class="bi bi-layers"></i> Grosor (2-2.5 cm)
+                </div>
+                <div class="measurement-grid">
+                    <div class="measure-item">
+                        <label>Grosor 1 (cm)</label>
+                        <input type="number" class="measure-input" id="grosor1" step="0.01" min="2" max="2.5" placeholder="2-2.5" oninput="checkRange(this, 2, 2.5)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Grosor 2 (cm)</label>
+                        <input type="number" class="measure-input" id="grosor2" step="0.01" min="2" max="2.5" placeholder="2-2.5" oninput="checkRange(this, 2, 2.5)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Grosor 3 (cm)</label>
+                        <input type="number" class="measure-input" id="grosor3" step="0.01" min="2" max="2.5" placeholder="2-2.5" oninput="checkRange(this, 2, 2.5)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Grosor 4 (cm)</label>
+                        <input type="number" class="measure-input" id="grosor4" step="0.01" min="2" max="2.5" placeholder="2-2.5" oninput="checkRange(this, 2, 2.5)" required>
+                    </div>
+                    <div class="measure-item">
+                        <label>Grosor 5 (cm)</label>
+                        <input type="number" class="measure-input" id="grosor5" step="0.01" min="2" max="2.5" placeholder="2-2.5" oninput="checkRange(this, 2, 2.5)" required>
+                    </div>
+                </div>
+
+                <!-- Briz Plátano -->
+                <div class="form-section-title">
+                    <i class="bi bi-flower1"></i> Briz Plátano
+                </div>
+                <div class="measurement-grid">
+                    <div class="measure-item">
+                        <label>Briz 1</label>
+                        <select class="form-select" id="briz1" required>
+                            <option value="">Seleccionar</option>
+                            <option value="Excelente">Excelente</option>
+                            <option value="Bueno">Bueno</option>
+                            <option value="Regular">Regular</option>
+                            <option value="Malo">Malo</option>
+                        </select>
+                    </div>
+                    <div class="measure-item">
+                        <label>Briz 2</label>
+                        <select class="form-select" id="briz2" required>
+                            <option value="">Seleccionar</option>
+                            <option value="Excelente">Excelente</option>
+                            <option value="Bueno">Bueno</option>
+                            <option value="Regular">Regular</option>
+                            <option value="Malo">Malo</option>
+                        </select>
+                    </div>
+                    <div class="measure-item">
+                        <label>Briz 3</label>
+                        <select class="form-select" id="briz3" required>
+                            <option value="">Seleccionar</option>
+                            <option value="Excelente">Excelente</option>
+                            <option value="Bueno">Bueno</option>
+                            <option value="Regular">Regular</option>
+                            <option value="Malo">Malo</option>
+                        </select>
+                    </div>
+                    <div class="measure-item">
+                        <label>Briz 4</label>
+                        <select class="form-select" id="briz4" required>
+                            <option value="">Seleccionar</option>
+                            <option value="Excelente">Excelente</option>
+                            <option value="Bueno">Bueno</option>
+                            <option value="Regular">Regular</option>
+                            <option value="Malo">Malo</option>
+                        </select>
+                    </div>
+                    <div class="measure-item">
+                        <label>Briz 5</label>
+                        <select class="form-select" id="briz5" required>
+                            <option value="">Seleccionar</option>
+                            <option value="Excelente">Excelente</option>
+                            <option value="Bueno">Bueno</option>
+                            <option value="Regular">Regular</option>
+                            <option value="Malo">Malo</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Responsables y Observaciones -->
+                <div class="form-section-title">
+                    <i class="bi bi-people-fill"></i> Responsables y Observaciones
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Realizado por</label>
+                        <input type="text" class="form-control" id="realizadoPor" placeholder="Nombre del responsable" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Verificado por</label>
+                        <input type="text" class="form-control" id="verificadoPor" placeholder="Nombre del verificador" required>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <label class="form-label">Observaciones</label>
+                    <textarea class="form-control" id="observaciones" rows="3" placeholder="Observaciones adicionales..."></textarea>
+                </div>
+
+                <!-- Botón Agregar -->
+                <button type="button" class="btn-add" onclick="addRecord()">
+                    <i class="bi bi-plus-circle-fill"></i> AGREGAR REGISTRO
+                </button>
+            </form>
+        </div>
+
+        <!-- Records Table -->
+        <div class="records-card">
+            <div class="records-header">
+                <div class="records-count">
+                    <i class="bi bi-list-ul"></i> 
+                    Registros Capturados: <span id="recordCount">0</span>
+                </div>
+                <button class="btn-download" onclick="downloadExcel()" id="btnDownload" disabled>
+                    <i class="bi bi-file-earmark-excel"></i> DESCARGAR EXCEL
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table" id="recordsTable">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Fecha</th>
+                            <th>F. Juliana</th>
+                            <th>Hora</th>
+                            <th>Cuarto</th>
+                            <th>Lote</th>
+                            <th>P1</th>
+                            <th>P2</th>
+                            <th>P3</th>
+                            <th>P4</th>
+                            <th>P5</th>
+                            <th>L1</th>
+                            <th>L2</th>
+                            <th>L3</th>
+                            <th>L4</th>
+                            <th>L5</th>
+                            <th>A1</th>
+                            <th>A2</th>
+                            <th>A3</th>
+                            <th>A4</th>
+                            <th>A5</th>
+                            <th>G1</th>
+                            <th>G2</th>
+                            <th>G3</th>
+                            <th>G4</th>
+                            <th>G5</th>
+                            <th>B1</th>
+                            <th>B2</th>
+                            <th>B3</th>
+                            <th>B4</th>
+                            <th>B5</th>
+                            <th>Realizado</th>
+                            <th>Verificado</th>
+                            <th>Obs.</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recordsBody">
+                        <tr>
+                            <td colspan="35" class="empty-state">
+                                <i class="bi bi-inbox"></i>
+                                <p>No hay registros capturados</p>
+                                <p style="font-size: 14px;">Complete el formulario y presione "AGREGAR REGISTRO"</p>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Variables globales
+        let records = [];
+        let calendarType = 'gregorian';
+        let selectedDate = '';
+
+        // Inicialización
+        document.addEventListener('DOMContentLoaded', function() {
+            // Establecer fecha actual
+            const today = new Date();
+            document.getElementById('datePicker').valueAsDate = today;
+            handleDateChange();
+            
+            // Establecer hora actual
+            const now = new Date();
+            document.getElementById('horaInicio').value = now.toTimeString().slice(0, 5);
+            
+            // Actualizar reloj
+            updateClock();
+            setInterval(updateClock, 1000);
+            
+            // Cargar registros guardados
+            loadRecords();
+        });
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('currentTime').textContent = 
+                now.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        // Cambiar tipo de calendario
+        function setCalendarType(type) {
+            calendarType = type;
+            
+            // Actualizar botones
+            document.getElementById('btnGregorian').classList.toggle('active', type === 'gregorian');
+            document.getElementById('btnJulian').classList.toggle('active', type === 'julian');
+            
+            // Cambiar tipo de input según el calendario
+            const datePicker = document.getElementById('datePicker');
+            if (type === 'gregorian') {
+                datePicker.type = 'date';
+                datePicker.valueAsDate = new Date();
+            } else {
+                datePicker.type = 'text';
+                datePicker.placeholder = 'YYYY-DDD (ej: 2024-001)';
+                datePicker.value = gregorianToJulian(new Date().toISOString().split('T')[0]);
+            }
+            
+            handleDateChange();
+        }
+
+        // Manejar cambio de fecha
+        function handleDateChange() {
+            const datePicker = document.getElementById('datePicker');
+            let gregorianDate, julianDate;
+            
+            if (calendarType === 'gregorian') {
+                gregorianDate = datePicker.value;
+                julianDate = gregorianToJulian(gregorianDate);
+            } else {
+                julianDate = datePicker.value;
+                gregorianDate = julianToGregorian(julianDate);
+            }
+            
+            if (gregorianDate) {
+                selectedDate = gregorianDate;
+                
+                // Formatear fecha para mostrar
+                const date = new Date(gregorianDate + 'T00:00:00');
+                const options = { year: 'numeric', month: 'long', day: 'numeric' };
+                const formattedDate = date.toLocaleDateString('es-CO', options);
+                
+                // Actualizar displays
+                document.getElementById('dateDisplay').textContent = formattedDate;
+                document.getElementById('fechaRegistro').value = formattedDate;
+                document.getElementById('fechaJulianaRegistro').value = julianDate;
+            }
+        }
+
+        // Convertir gregoriano a juliano
+        function gregorianToJulian(dateStr) {
+            if (!dateStr) return '';
+            const date = new Date(dateStr + 'T00:00:00');
+            const year = date.getFullYear();
+            const start = new Date(year, 0, 1);
+            const diff = date - start;
+            const dayOfYear = Math.floor(diff / (1000 * 60 * 60 * 24)) + 1;
+            return `${year}-${String(dayOfYear).padStart(3, '0')}`;
+        }
+
+        // Convertir juliano a gregoriano
+        function julianToGregorian(julianStr) {
+            if (!julianStr) return '';
+            const parts = julianStr.split('-');
+            if (parts.length !== 2) return '';
+            
+            const year = parseInt(parts[0]);
+            const dayOfYear = parseInt(parts[1]);
+            
+            const date = new Date(year, 0, 1);
+            date.setDate(dayOfYear);
+            
+            return date.toISOString().split('T')[0];
+        }
+
+        // Verificar rango y colorear
+        function checkRange(input, min, max) {
+            const value = parseFloat(input.value);
+            if (!isNaN(value)) {
+                if (value >= min && value <= max) {
+                    input.classList.add('in-range');
+                    input.classList.remove('out-range');
+                } else {
+                    input.classList.add('out-range');
+                    input.classList.remove('in-range');
+                }
+            } else {
+                input.classList.remove('in-range', 'out-range');
+            }
+        }
+
+        // Agregar registro
+        function addRecord() {
+            // Validar campos requeridos
+            const requiredFields = [
+                'fechaRegistro', 'cu'
+
+                
